@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 import argparse
 import random
+import matplotlib.pyplot as plt
+import pandas as pd
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
 
@@ -23,7 +25,7 @@ class Link:
     loss: float = 0.0
 
     def update_metrics(self, scenario: str, t: int, rng: random.Random) -> None:
-        """Simple synthetic metrics generator."""
+
         if not self.is_up:
             self.latency, self.jitter, self.loss = 9999, 9999, 100.0
             return
@@ -163,10 +165,20 @@ def run_sim(scenario: str, ticks: int, seed: int) -> None:
             avg_loss[app.name]    += chosen.loss
 
     # Print summary table
+    # -----------------------------
+    # Summary + Graph Generation
+    # -----------------------------
     print("\n--- Summary ---")
     header = f"{'App':<14} {'SLA%':>6} {'Switches':>9} {'AvgLat(ms)':>11} {'AvgJit(ms)':>11} {'AvgLoss(%)':>11} {'FinalLink':>10}"
     print(header)
     print("-" * len(header))
+
+    app_names = []
+    sla_values = []
+    switch_values = []
+    lat_values = []
+    jit_values = []
+    loss_values = []
 
     for app in apps:
         name = app.name
@@ -174,9 +186,64 @@ def run_sim(scenario: str, ticks: int, seed: int) -> None:
         al = avg_latency[name] / total[name]
         aj = avg_jitter[name] / total[name]
         lo = avg_loss[name] / total[name]
+
         print(f"{name:<14} {sla_pct:6.1f} {switches[name]:9d} {al:11.1f} {aj:11.1f} {lo:11.2f} {current[name]:>10}")
 
+        app_names.append(name)
+        sla_values.append(sla_pct)
+        switch_values.append(switches[name])
+        lat_values.append(al)
+        jit_values.append(aj)
+        loss_values.append(lo)
+
+    # -----------------------------
+    # Graph 1: SLA Success %
+    # -----------------------------
+    plt.figure()
+    plt.bar(app_names, sla_values)
+    plt.title("SLA Success Percentage")
+    plt.ylabel("SLA %")
+    plt.xlabel("Application")
+    plt.ylim(0, 100)
+    plt.savefig("sla_success.png")
+
+    # -----------------------------
+    # Graph 2: Path Switching
+    # -----------------------------
+    plt.figure()
+    plt.bar(app_names, switch_values)
+    plt.title("Number of Path Switches")
+    plt.ylabel("Switch Count")
+    plt.xlabel("Application")
+    plt.savefig("path_switches.png")
+
+    # -----------------------------
+    # Graph 3: Average Latency
+    # -----------------------------
+    plt.figure()
+    plt.bar(app_names, lat_values)
+    plt.title("Average Latency (ms)")
+    plt.ylabel("Latency (ms)")
+    plt.xlabel("Application")
+    plt.savefig("avg_latency.png")
+
+    # -----------------------------
+    # Graph 4: Average Jitter
+    # -----------------------------
+    plt.figure()
+    plt.bar(app_names, jit_values)
+    plt.title("Average Jitter (ms)")
+    plt.ylabel("Jitter (ms)")
+    plt.xlabel("Application")
+    plt.savefig("avg_jitter.png")
+
+    print("\nGraphs saved as:")
+    print(" - sla_success.png")
+    print(" - path_switches.png")
+    print(" - avg_latency.png")
+    print(" - avg_jitter.png")
     print("\nDemo done.\n")
+
 
 
 def main() -> None:
